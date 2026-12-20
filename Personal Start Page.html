@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Personal start page with Mac-style liquid glass clock, IndexedDB wallpaper storage, and keyboard-first command palette." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0e14'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%2360a5fa'/%3E%3C/svg%3E" />
+  <title>Start Page</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       HOLM DESIGN SYSTEM & MAC LIQUID GLASS AESTHETICS
+       ========================================================================= */
+    :root {
+      --bg-base: #0b0e14;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.18);
+      --glass-bg: rgba(255, 255, 255, 0.10);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-highlight: rgba(255, 255, 255, 0.35);
+      --glass-blur: 24px;
+      --text-primary: rgba(255, 255, 255, 0.96);
+      --text-secondary: rgba(255, 255, 255, 0.72);
+      --text-muted: rgba(255, 255, 255, 0.50);
+    }
+
+    body.theme-light {
+      --bg-base: #eef2f6;
+      --glass-bg: rgba(255, 255, 255, 0.55);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --glass-highlight: rgba(255, 255, 255, 0.95);
+      --text-primary: rgba(15, 23, 42, 0.94);
+      --text-secondary: rgba(30, 41, 59, 0.74);
+      --text-muted: rgba(51, 65, 85, 0.55);
+    }
+
+    /* Transparency Modes */
+    body.trans-clear {
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-blur: 10px;
+      --glass-border: rgba(255, 255, 255, 0.16);
+    }
+    body.theme-light.trans-clear {
+      --glass-bg: rgba(255, 255, 255, 0.25);
+      --glass-border: rgba(255, 255, 255, 0.45);
+    }
+
+    body.trans-frosted {
+      --glass-bg: rgba(20, 24, 34, 0.36);
+      --glass-blur: 28px;
+      --glass-border: rgba(255, 255, 255, 0.20);
+    }
+    body.theme-light.trans-frosted {
+      --glass-bg: rgba(255, 255, 255, 0.62);
+      --glass-blur: 28px;
+      --glass-border: rgba(255, 255, 255, 0.85);
+    }
+
+    body.trans-solid {
+      --glass-bg: rgba(18, 22, 31, 0.90);
+      --glass-blur: 0px;
+      --glass-border: rgba(255, 255, 255, 0.10);
+    }
+    body.theme-light.trans-solid {
+      --glass-bg: rgba(255, 255, 255, 0.94);
+      --glass-blur: 0px;
+      --glass-border: rgba(15, 23, 42, 0.08);
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Animated Mesh Gradient Default Wallpaper */
+    #wallpaper-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      transition: background-image 0.5s ease, filter 0.4s ease;
+    }
+
+    .default-mesh {
+      background:
+        radial-gradient(at 15% 20%, rgba(56, 189, 248, 0.35) 0px, transparent 50%),
+        radial-gradient(at 85% 15%, rgba(168, 85, 247, 0.32) 0px, transparent 50%),
+        radial-gradient(at 70% 85%, rgba(236, 72, 153, 0.25) 0px, transparent 55%),
+        radial-gradient(at 20% 80%, rgba(16, 185, 129, 0.28) 0px, transparent 50%),
+        linear-gradient(135deg, #0b0e14 0%, #131926 50%, #0f172a 100%);
+    }
+
+    body.theme-light .default-mesh {
+      background:
+        radial-gradient(at 15% 20%, rgba(125, 211, 252, 0.55) 0px, transparent 50%),
+        radial-gradient(at 85% 15%, rgba(216, 180, 254, 0.50) 0px, transparent 50%),
+        radial-gradient(at 70% 85%, rgba(249, 168, 212, 0.40) 0px, transparent 55%),
+        radial-gradient(at 20% 80%, rgba(110, 231, 183, 0.45) 0px, transparent 50%),
+        linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 50%, #dbeafe 100%);
+    }
+
+    #wallpaper-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.28) 100%);
+      pointer-events: none;
+    }
+    body.theme-light #wallpaper-scrim {
+      background: linear-gradient(to bottom, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.24) 100%);
+    }
+
+    /* Mac Liquid Glass Surface */
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.22),
+        inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    body.theme-light .liquid-glass {
+      box-shadow:
+        0 8px 32px rgba(15, 23, 42, 0.10),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+    }
+
+    /* Mac Liquid Glass Clock Typography */
+    .liquid-clock {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.98) 0%,
+        rgba(255, 255, 255, 0.80) 48%,
+        rgba(255, 255, 255, 0.55) 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.28));
+      position: relative;
+      user-select: none;
+    }
+
+    body.theme-light .liquid-clock {
+      background: linear-gradient(
+        180deg,
+        rgba(15, 23, 42, 0.92) 0%,
+        rgba(30, 41, 59, 0.72) 55%,
+        rgba(51, 65, 85, 0.50) 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 16px rgba(255, 255, 255, 0.65));
+    }
+
+    .liquid-clock-pill {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      padding: clamp(0.85rem, 2.2vw, 1.5rem) clamp(1.5rem, 4.5vw, 3.25rem) clamp(1rem, 2.6vw, 1.75rem);
+      border-radius: clamp(1.5rem, 3vw, 2.5rem);
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.04) 100%
+      );
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.22),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    body.theme-light .liquid-clock-pill {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.58) 0%,
+        rgba(255, 255, 255, 0.28) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow:
+        0 20px 45px rgba(15, 23, 42, 0.08),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    /* App Tiles */
+    .app-tile {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .app-tile:hover {
+      transform: translateY(-3px) scale(1.02);
+      border-color: var(--glass-highlight);
+    }
+    .app-tile:active {
+      transform: translateY(0) scale(0.98);
+    }
+    .app-tile:focus-visible {
+      outline: none;
+      transform: translateY(-3px) scale(1.02);
+      border-color: var(--glass-highlight);
+      box-shadow:
+        0 0 0 2px var(--accent),
+        0 12px 36px rgba(0, 0, 0, 0.30),
+        inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    .icon-style-monochrome .tile-icon {
+      filter: grayscale(100%) contrast(1.1);
+      background: rgba(255, 255, 255, 0.14) !important;
+      color: var(--text-primary) !important;
+    }
+    .icon-style-muted .tile-icon {
+      filter: saturate(0.45) brightness(0.95);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+    }
+    body.theme-light ::-webkit-scrollbar-thumb {
+      background: rgba(15, 23, 42, 0.2);
+    }
+
+    /* Modal transitions */
+    .modal-backdrop {
+      transition: opacity 0.2s ease;
+    }
+    .modal-panel {
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+    }
+
+    /* Auto-fade chrome (top buttons & footer) */
+    .auto-fade {
+      transition: opacity 0.45s ease;
+    }
+    .auto-fade.is-faded {
+      opacity: 0;
+    }
+    .auto-fade:hover,
+    .auto-fade:focus-within {
+      opacity: 1 !important;
+    }
+  </style>
+</head>
+<body class="theme-dynamic trans-frosted icon-style-colored">
+
+  <!-- Wallpaper Background Layer -->
+  <div id="wallpaper-layer" class="default-mesh"></div>
+  <div id="wallpaper-scrim"></div>
+
+  <!-- Main Foreground Container -->
+  <div id="app-shell" class="relative z-10 min-h-dvh w-full flex flex-col justify-between px-4 sm:px-8 lg:px-12 xl:px-16 py-4 sm:py-6">
+
+    <!-- Top Bar -->
+    <header class="flex items-center justify-end gap-4 w-full">
+      <!-- Right Controls -->
+      <div id="top-controls" class="auto-fade flex items-center gap-2">
+        <button id="btn-add-site" class="liquid-glass px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer" style="color: var(--text-primary);">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span class="hidden sm:inline">Add site</span>
+        </button>
+
+        <label for="wallpaper-upload-input" class="liquid-glass px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer" title="Upload wallpaper (saved forever in IndexedDB)" style="color: var(--text-primary);">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span class="hidden sm:inline">Wallpaper</span>
+        </label>
+        <input id="wallpaper-upload-input" type="file" accept="image/*" class="hidden" />
+
+        <button id="btn-open-settings" class="liquid-glass p-2 rounded-xl hover:opacity-90 transition cursor-pointer" title="Configure Holm" style="color: var(--text-primary);">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Centerpiece -->
+    <main id="main-content" class="flex-1 flex flex-col items-center justify-center w-full gap-6 sm:gap-10 lg:gap-12 my-4 sm:my-8">
+
+      <!-- Mac Liquid Glass Clock & Greeting -->
+      <section class="flex flex-col items-center text-center w-full">
+        <div class="liquid-clock-pill">
+          <div id="clock-display" class="liquid-clock font-semibold leading-none" style="font-size: clamp(3.25rem, 9.5vw, 7.25rem);">00:00</div>
+          <div class="flex items-center gap-2 mt-2">
+            <span id="date-display" class="text-xs sm:text-sm md:text-base font-medium tracking-wide uppercase" style="color: var(--text-secondary);">Monday, December 21</span>
+            <span id="clock-ampm" class="text-xs font-semibold px-1.5 py-0.5 rounded-md bg-white/10 hidden" style="color: var(--text-primary);">AM</span>
+          </div>
+        </div>
+        <p id="greeting-display" class="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg font-medium tracking-tight" style="color: var(--text-secondary);"></p>
+      </section>
+
+      <!-- Search / Launcher Trigger Bar -->
+      <section class="w-full max-w-2xl px-0 sm:px-2">
+        <button id="btn-open-palette" class="w-full liquid-glass rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-left transition hover:scale-[1.01] cursor-text">
+          <div class="flex items-center gap-3 min-w-0">
+            <svg class="w-5 h-5 shrink-0" style="color: var(--text-muted);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+            <span class="text-sm sm:text-base truncate" style="color: var(--text-muted);">Search apps, run <span class="font-mono text-xs px-1 py-0.5 rounded bg-white/10">!commands</span>, math or time zones...</span>
+          </div>
+          <kbd class="hidden sm:inline-flex items-center gap-0.5 px-2 py-1 text-[11px] font-mono rounded-lg border border-white/15 bg-white/10 shrink-0" style="color: var(--text-secondary);">⌘K</kbd>
+        </button>
+      </section>
+
+      <!-- App Tiles Grid -->
+      <section class="w-full max-w-[1600px] mx-auto">
+        <div id="apps-container" class="flex flex-col gap-6 sm:gap-8"></div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer id="footer-bar" class="auto-fade flex flex-col sm:flex-row items-center justify-between gap-2 text-xs pt-2 w-full text-center sm:text-left" style="color: var(--text-muted);">
+      <div class="flex items-center gap-2">
+        <span>Press <kbd class="font-mono px-1.5 py-0.5 rounded bg-white/10">⌘K</kbd> or start typing anywhere</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="wallpaper-status">Built-in mesh wallpaper</span>
+        <button id="btn-reset-wallpaper" class="underline hover:opacity-80 hidden cursor-pointer">Reset</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       COMMAND PALETTE MODAL (⌘K / Ctrl+K)
+       ========================================================================= -->
+  <div id="palette-modal" class="fixed inset-0 z-50 hidden items-start justify-center pt-[12vh] px-4">
+    <div id="palette-backdrop" class="modal-backdrop absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="modal-panel relative w-full max-w-xl liquid-glass rounded-2xl overflow-hidden shadow-2xl border border-white/25">
+      <!-- Input Header -->
+      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
+        <svg class="w-5 h-5 shrink-0" style="color: var(--text-secondary);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+        <input id="palette-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type an app, !theme, 12*(3+4), 5 km in mi, or 3pm ist in london..." class="w-full bg-transparent outline-none text-sm sm:text-base placeholder:opacity-50" style="color: var(--text-primary);" />
+        <kbd class="px-1.5 py-0.5 text-[10px] font-mono rounded border border-white/15 bg-white/10" style="color: var(--text-muted);">ESC</kbd>
+      </div>
+
+      <!-- Results List -->
+      <div id="palette-results" class="max-h-[55vh] overflow-y-auto p-2 flex flex-col gap-1"></div>
+
+      <!-- Palette Footer Hints -->
+      <div class="px-4 py-2 border-t border-white/10 flex items-center justify-between text-[11px]" style="color: var(--text-muted);">
+        <div class="flex items-center gap-3">
+          <span><kbd class="font-mono bg-white/10 px-1 rounded">↑↓</kbd> Navigate</span>
+          <span><kbd class="font-mono bg-white/10 px-1 rounded">↵</kbd> Open</span>
+        </div>
+        <span>Try <span class="font-mono">!add</span> · <span class="font-mono">!theme</span> · <span class="font-mono">!wall</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       ADD / EDIT SITE MODAL
+       ========================================================================= -->
+  <div id="site-modal" class="fixed inset-0 z-50 hidden items-center justify-center px-4">
+    <div id="site-backdrop" class="modal-backdrop absolute inset-0 bg-black/55 backdrop-blur-sm"></div>
+    <div class="modal-panel relative w-full max-w-md liquid-glass rounded-2xl p-6 shadow-2xl border border-white/25">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="site-modal-title" class="text-lg font-semibold" style="color: var(--text-primary);">Add Site</h2>
+        <button id="site-modal-close" class="p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer" style="color: var(--text-secondary);">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="site-form" class="flex flex-col gap-4">
+        <input type="hidden" id="site-id" />
+        <div>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--text-secondary);">Name</label>
+          <input id="site-name" type="text" required placeholder="e.g. Jellyfin" class="w-full px-3.5 py-2.5 rounded-xl bg-black/20 border border-white/15 outline-none focus:border-blue-400 text-sm" style="color: var(--text-primary);" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--text-secondary);">URL</label>
+          <input id="site-url" type="url" required placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/20 border border-white/15 outline-none focus:border-blue-400 text-sm" style="color: var(--text-primary);" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--text-secondary);">Group (optional)</label>
+            <input id="site-group" type="text" placeholder="Media, Work..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/20 border border-white/15 outline-none focus:border-blue-400 text-sm" style="color: var(--text-primary);" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--text-secondary);">Emoji / Text (optional)</label>
+            <input id="site-icon" type="text" placeholder="Leave blank for auto icon" maxlength="4" class="w-full px-3.5 py-2.5 rounded-xl bg-black/20 border border-white/15 outline-none focus:border-blue-400 text-sm" style="color: var(--text-primary);" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--text-secondary);">Icon URL (optional)</label>
+          <input id="site-icon-url" type="url" placeholder="https://cdn.simpleicons.org/... (auto-fetched if blank)" class="w-full px-3.5 py-2.5 rounded-xl bg-black/20 border border-white/15 outline-none focus:border-blue-400 text-sm" style="color: var(--text-primary);" />
+          <span class="block text-[11px] mt-1" style="color: var(--text-muted);">Paste any image/SVG URL, or leave blank to auto-fetch the site's official icon.</span>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 mt-1 border-t border-white/10">
+          <button type="button" id="site-delete-btn" class="hidden px-3 py-2 rounded-xl text-xs font-medium text-red-400 hover:bg-red-500/15 transition cursor-pointer">Delete site</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="site-cancel-btn" class="px-4 py-2 rounded-xl text-xs font-medium hover:bg-white/10 transition cursor-pointer" style="color: var(--text-secondary);">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-500 hover:bg-blue-400 text-white transition cursor-pointer">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       SETTINGS / CONFIGURE MODAL
+       ========================================================================= -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center px-4">
+    <div id="settings-backdrop" class="modal-backdrop absolute inset-0 bg-black/55 backdrop-blur-sm"></div>
+    <div class="modal-panel relative w-full max-w-lg liquid-glass rounded-2xl p-6 shadow-2xl border border-white/25 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-semibold" style="color: var(--text-primary);">Configure Holm</h2>
+        <button id="settings-modal-close" class="p-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer" style="color: var(--text-secondary);">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-5 text-sm">
+        <!-- Name / Greeting -->
+        <div>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--text-secondary);">Your Name (Greeting)</label>
+          <input id="setting-name" type="text" placeholder="Optional name" class="w-full px-3.5 py-2 rounded-xl bg-black/20 border border-white/15 outline-none focus:border-blue-400 text-sm" style="color: var(--text-primary);" />
+        </div>
+
+        <!-- Theme -->
+        <div>
+          <label class="block text-xs font-medium mb-2" style="color: var(--text-secondary);">Theme</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-theme="dynamic" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">Dynamic</button>
+            <button data-theme="dark" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">Dark</button>
+            <button data-theme="light" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">Light</button>
+          </div>
+        </div>
+
+        <!-- Glass Transparency -->
+        <div>
+          <label class="block text-xs font-medium mb-2" style="color: var(--text-secondary);">Glass Transparency</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-trans="clear" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">Clear</button>
+            <button data-trans="frosted" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">Frosted</button>
+            <button data-trans="solid" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">Solid</button>
+          </div>
+        </div>
+
+        <!-- Icon Style -->
+        <div>
+          <label class="block text-xs font-medium mb-2" style="color: var(--text-secondary);">Icon Style</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-iconstyle="colored" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">Colored</button>
+            <button data-iconstyle="monochrome" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">Monochrome</button>
+            <button data-iconstyle="muted" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">Muted</button>
+          </div>
+        </div>
+
+        <!-- Clock Format -->
+        <div>
+          <label class="block text-xs font-medium mb-2" style="color: var(--text-secondary);">Clock Format</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button data-clock="12h" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">12-hour</button>
+            <button data-clock="24h" class="setting-pill py-2 rounded-xl border border-white/15 text-xs font-medium cursor-pointer transition">24-hour</button>
+          </div>
+        </div>
+
+        <!-- Wallpaper Storage -->
+        <div class="pt-3 border-t border-white/10">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-medium" style="color: var(--text-primary);">Local Wallpaper (IndexedDB)</p>
+              <p class="text-[11px]" style="color: var(--text-muted);">Stored locally in your browser forever — no server needed.</p>
+            </div>
+            <label for="wallpaper-upload-input" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium cursor-pointer transition">Upload</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] liquid-glass px-4 py-2.5 rounded-xl text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2" style="color: var(--text-primary);"></div>
+
+  <!-- =========================================================================
+       APPLICATION LOGIC (SELF-CONTAINED, INDEXEDDB + LOCALSTORAGE)
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Default apps mirroring Holm's clean household/team catalog
+      const DEFAULT_APPS = [
+        { id: 'gh', name: 'GitHub', url: 'https://github.com/Raghavvram', group: 'Apps', icon: '', iconUrl: 'https://cdn.simpleicons.org/github/ffffff', color: 'transparent', clicks: 3 },
+        { id: 'yt', name: 'YouTube', url: 'https://youtube.com', group: 'Apps', icon: '', iconUrl: 'https://cdn.simpleicons.org/youtube/FF0000', color: 'transparent', clicks: 4 },
+        { id: 'gm', name: 'Gmail', url: 'https://mail.google.com', group: 'Apps', icon: '', iconUrl: 'https://cdn.simpleicons.org/gmail/EA4335', color: 'transparent', clicks: 2 },
+        { id: 'rd', name: 'Reddit', url: 'https://reddit.com', group: 'Apps', icon: '', iconUrl: 'https://cdn.simpleicons.org/reddit/FF4500', color: 'transparent', clicks: 1 },
+      ];
+
+      function resolveIconUrl(app) {
+        if (app.iconUrl && app.iconUrl.trim()) return app.iconUrl.trim();
+        const domain = getDomain(app.url);
+        if (!domain) return '';
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+      }
+
+      const DEFAULT_SETTINGS = {
+        name: '',
+        theme: 'dynamic',      // dynamic | dark | light
+        transparency: 'frosted', // clear | frosted | solid
+        iconStyle: 'colored',  // colored | monochrome | muted
+        clockFormat: '12h',    // 12h | 24h
+      };
+
+      const STORAGE_KEYS = {
+        apps: 'holm_spa_apps_v1',
+        settings: 'holm_spa_settings_v1',
+      };
+
+      // IndexedDB helper for permanent, large wallpaper storage
+      const IDB = {
+        dbName: 'HolmWallpaperDB',
+        storeName: 'wallpapers',
+        open() {
+          return new Promise((resolve, reject) => {
+            const req = indexedDB.open(this.dbName, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(this.storeName)) {
+                db.createObjectStore(this.storeName);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        },
+        async save(blob) {
+          const db = await this.open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, 'readwrite');
+            tx.objectStore(this.storeName).put(blob, 'current');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        },
+        async load() {
+          const db = await this.open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, 'readonly');
+            const req = tx.objectStore(this.storeName).get('current');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        },
+        async clear() {
+          const db = await this.open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, 'readwrite');
+            tx.objectStore(this.storeName).delete('current');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        },
+      };
+
+      // State
+      let apps = loadJSON(STORAGE_KEYS.apps, DEFAULT_APPS);
+      let settings = { ...DEFAULT_SETTINGS, ...loadJSON(STORAGE_KEYS.settings, {}) };
+      let currentWallpaperObjectUrl = null;
+      let paletteSelectedIndex = 0;
+      let currentPaletteItems = [];
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveApps() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.apps, JSON.stringify(apps));
+        } catch (err) {
+          console.warn('Could not persist apps to localStorage:', err);
+        }
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+        } catch (err) {
+          console.warn('Could not persist settings to localStorage:', err);
+        }
+      }
+
+      // Toast notification helper
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2800);
+      }
+
+      // Liquid Glass Clock & Greeting
+      function updateClock() {
+        const now = new Date();
+        let hours = now.getHours();
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const ampmEl = document.getElementById('clock-ampm');
+
+        if (settings.clockFormat === '12h') {
+          const isPM = hours >= 12;
+          hours = hours % 12 || 12;
+          if (ampmEl) {
+            ampmEl.textContent = isPM ? 'PM' : 'AM';
+            ampmEl.classList.remove('hidden');
+          }
+        } else if (ampmEl) {
+          ampmEl.classList.add('hidden');
+        }
+
+        const clockEl = document.getElementById('clock-display');
+        if (clockEl) clockEl.textContent = `${String(hours).padStart(2, '0')}:${minutes}`;
+
+        const dateEl = document.getElementById('date-display');
+        if (dateEl) {
+          dateEl.textContent = now.toLocaleDateString(undefined, {
+            weekday: 'long',
+            month: 'long',
+            day: 'numeric',
+          });
+        }
+
+        const greetingEl = document.getElementById('greeting-display');
+        if (greetingEl) {
+          const rawHour = now.getHours();
+          const period = rawHour < 12 ? 'Good morning' : rawHour < 18 ? 'Good afternoon' : 'Good evening';
+          const name = (settings.name || '').trim();
+          greetingEl.textContent = name ? `${period}, ${name}` : period;
+        }
+      }
+
+      // Apply theme, transparency, icon style & sync settings modal UI
+      function applySettings() {
+        const body = document.body;
+        body.classList.remove(
+          'theme-dynamic', 'theme-dark', 'theme-light',
+          'trans-clear', 'trans-frosted', 'trans-solid',
+          'icon-style-colored', 'icon-style-monochrome', 'icon-style-muted'
+        );
+        body.classList.add(`theme-${settings.theme}`);
+        body.classList.add(`trans-${settings.transparency}`);
+        body.classList.add(`icon-style-${settings.iconStyle}`);
+
+        const nameInput = document.getElementById('setting-name');
+        if (nameInput && nameInput.value !== (settings.name || '')) {
+          nameInput.value = settings.name || '';
+        }
+
+        document.querySelectorAll('.setting-pill').forEach((btn) => {
+          const isActive =
+            (btn.dataset.theme && btn.dataset.theme === settings.theme) ||
+            (btn.dataset.trans && btn.dataset.trans === settings.transparency) ||
+            (btn.dataset.iconstyle && btn.dataset.iconstyle === settings.iconStyle) ||
+            (btn.dataset.clock && btn.dataset.clock === settings.clockFormat);
+          btn.classList.toggle('bg-white/20', isActive);
+          btn.classList.toggle('border-white/50', isActive);
+        });
+
+        updateClock();
+      }
+
+      // Load saved wallpaper from IndexedDB
+      async function loadSavedWallpaper() {
+        const layer = document.getElementById('wallpaper-layer');
+        const statusEl = document.getElementById('wallpaper-status');
+        const resetBtn = document.getElementById('btn-reset-wallpaper');
+
+        try {
+          const blob = await IDB.load();
+          if (currentWallpaperObjectUrl) {
+            URL.revokeObjectURL(currentWallpaperObjectUrl);
+            currentWallpaperObjectUrl = null;
+          }
+          if (blob) {
+            currentWallpaperObjectUrl = URL.createObjectURL(blob);
+            layer.classList.remove('default-mesh');
+            layer.style.backgroundImage = `url("${currentWallpaperObjectUrl}")`;
+            if (statusEl) statusEl.textContent = 'Custom wallpaper (IndexedDB)';
+            if (resetBtn) resetBtn.classList.remove('hidden');
+          } else {
+            layer.style.backgroundImage = '';
+            layer.classList.add('default-mesh');
+            if (statusEl) statusEl.textContent = 'Built-in mesh wallpaper';
+            if (resetBtn) resetBtn.classList.add('hidden');
+          }
+        } catch (err) {
+          console.warn('Could not load wallpaper from IndexedDB:', err);
+        }
+      }
+
+      document.getElementById('wallpaper-upload-input').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          await IDB.save(file);
+          await loadSavedWallpaper();
+          showToast('Wallpaper saved permanently in your browser');
+        } catch {
+          showToast('Could not save wallpaper');
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-reset-wallpaper').addEventListener('click', async () => {
+        await IDB.clear();
+        await loadSavedWallpaper();
+        showToast('Wallpaper reset to default');
+      });
+
+      // =====================================================================
+      // RENDER APP TILES
+      // =====================================================================
+      function renderApps() {
+        const container = document.getElementById('apps-container');
+        container.innerHTML = '';
+
+        if (apps.length === 0) {
+          container.innerHTML = `
+            <div class="liquid-glass rounded-2xl p-8 text-center">
+              <p class="text-sm mb-3" style="color: var(--text-secondary);">No sites added yet.</p>
+              <button onclick="window._openAddSite()" class="px-4 py-2 rounded-xl bg-blue-500 text-white text-xs font-medium cursor-pointer">Add your first site</button>
+            </div>`;
+          return;
+        }
+
+        // Group apps while keeping ungrouped together
+        const groups = {};
+        apps.forEach((app) => {
+          const g = (app.group || '').trim() || 'Apps';
+          if (!groups[g]) groups[g] = [];
+          groups[g].push(app);
+        });
+
+        const groupNames = Object.keys(groups);
+        groupNames.forEach((gName) => {
+          const section = document.createElement('div');
+          section.className = 'flex flex-col gap-2.5';
+
+          if (groupNames.length > 1 || gName !== 'Apps') {
+            const heading = document.createElement('h3');
+            heading.className = 'text-xs font-semibold uppercase tracking-wider px-1';
+            heading.style.color = 'var(--text-muted)';
+            heading.textContent = gName;
+            section.appendChild(heading);
+          }
+
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4';
+
+          groups[gName].forEach((app) => {
+            const tile = document.createElement('div');
+            tile.className = 'app-tile group relative liquid-glass rounded-2xl p-3.5 flex items-center gap-3 cursor-pointer';
+            tile.setAttribute('tabindex', '0');
+            tile.setAttribute('role', 'button');
+            tile.setAttribute('aria-label', `${app.name} (${getDomain(app.url)})`);
+            tile.dataset.appId = app.id;
+
+            const iconText = (app.icon || '').trim() || app.name.slice(0, 2).toUpperCase();
+            const domain = getDomain(app.url);
+            const iconUrl = resolveIconUrl(app);
+            const useImage = !app.icon?.trim() && Boolean(iconUrl);
+
+            tile.innerHTML = `
+              <div class="tile-icon w-10 h-10 shrink-0 flex items-center justify-center text-2xl font-semibold" style="background: transparent; color: var(--text-primary);">
+                ${useImage
+                  ? `<img src="${escapeHTML(iconUrl)}" alt="${escapeHTML(app.name)}" class="w-8 h-8 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><span class="hidden w-full h-full items-center justify-center text-sm font-semibold">${escapeHTML(iconText)}</span>`
+                  : `<span>${escapeHTML(iconText)}</span>`}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-medium truncate" style="color: var(--text-primary);">${escapeHTML(app.name)}</div>
+                <div class="text-[11px] truncate" style="color: var(--text-muted);">${escapeHTML(domain)}</div>
+              </div>
+              <button data-edit="${app.id}" title="Edit site" class="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-white/15 transition absolute top-2 right-2 cursor-pointer" style="color: var(--text-secondary);">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 13l6.536-6.536a2 2 0 112.828 2.828L11.828 15.828H9V13z"/></svg>
+              </button>
+            `;
+
+            tile.addEventListener('click', (e) => {
+              if (e.target.closest('[data-edit]')) {
+                e.stopPropagation();
+                openSiteModal(app);
+                return;
+              }
+              launchApp(app);
+            });
+
+            tile.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                launchApp(app);
+              } else if (e.key === ' ') {
+                e.preventDefault();
+                launchApp(app);
+              } else if ((e.key === 'e' || e.key === 'E') || (e.key === 'Enter' && e.shiftKey)) {
+                e.preventDefault();
+                openSiteModal(app);
+              }
+            });
+
+            grid.appendChild(tile);
+          });
+
+          section.appendChild(grid);
+          container.appendChild(section);
+        });
+      }
+
+      function launchApp(app) {
+        app.clicks = (app.clicks || 0) + 1;
+        saveApps();
+        window.open(app.url, '_blank', 'noopener,noreferrer');
+      }
+
+      function getDomain(url) {
+        try {
+          return new URL(url).hostname.replace(/^www\./, '');
+        } catch {
+          return url;
+        }
+      }
+
+      function escapeHTML(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        }[m]));
+      }
+
+      // =====================================================================
+      // SITE MODAL (ADD / EDIT / DELETE)
+      // =====================================================================
+      const siteModal = document.getElementById('site-modal');
+      const siteForm = document.getElementById('site-form');
+      let lastFocusedElement = null;
+
+      function openSiteModal(app = null) {
+        lastFocusedElement = document.activeElement;
+        document.getElementById('site-modal-title').textContent = app ? 'Edit Site' : 'Add Site';
+        document.getElementById('site-id').value = app ? app.id : '';
+        document.getElementById('site-name').value = app ? app.name : '';
+        document.getElementById('site-url').value = app ? app.url : '';
+        document.getElementById('site-group').value = app ? (app.group || '') : '';
+        document.getElementById('site-icon').value = app ? (app.icon || '') : '';
+        document.getElementById('site-icon-url').value = app ? (app.iconUrl || '') : '';
+        document.getElementById('site-delete-btn').classList.toggle('hidden', !app);
+        siteModal.classList.remove('hidden');
+        siteModal.classList.add('flex');
+        setTimeout(() => document.getElementById('site-name').focus(), 40);
+      }
+
+      function closeSiteModal() {
+        siteModal.classList.add('hidden');
+        siteModal.classList.remove('flex');
+        lastFocusedElement?.focus?.();
+      }
+
+      window._openAddSite = () => openSiteModal(null);
+
+      document.getElementById('btn-add-site').addEventListener('click', () => openSiteModal(null));
+      document.getElementById('site-modal-close').addEventListener('click', closeSiteModal);
+      document.getElementById('site-cancel-btn').addEventListener('click', closeSiteModal);
+      document.getElementById('site-backdrop').addEventListener('click', closeSiteModal);
+
+      siteForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('site-id').value;
+        let url = document.getElementById('site-url').value.trim();
+        if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+        const payload = {
+          id: id || 'site_' + Date.now(),
+          name: document.getElementById('site-name').value.trim(),
+          url,
+          group: document.getElementById('site-group').value.trim(),
+          icon: document.getElementById('site-icon').value.trim(),
+          iconUrl: document.getElementById('site-icon-url').value.trim(),
+          color: 'transparent',
+          clicks: id ? (apps.find((a) => a.id === id)?.clicks || 0) : 0,
+        };
+
+        if (id) {
+          apps = apps.map((a) => (a.id === id ? payload : a));
+          showToast(`Updated ${payload.name}`);
+        } else {
+          apps.push(payload);
+          showToast(`Added ${payload.name}`);
+        }
+
+        saveApps();
+        renderApps();
+        closeSiteModal();
+      });
+
+      document.getElementById('site-delete-btn').addEventListener('click', () => {
+        const id = document.getElementById('site-id').value;
+        const target = apps.find((a) => a.id === id);
+        if (!target) return;
+        apps = apps.filter((a) => a.id !== id);
+        saveApps();
+        renderApps();
+        closeSiteModal();
+        showToast(`Deleted ${target.name}`);
+      });
+
+      // =====================================================================
+      // SETTINGS MODAL
+      // =====================================================================
+      const settingsModal = document.getElementById('settings-modal');
+
+      function openSettings() {
+        lastFocusedElement = document.activeElement;
+        applySettings();
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+      }
+
+      function closeSettings() {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+        lastFocusedElement?.focus?.();
+      }
+
+      document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+      document.getElementById('settings-modal-close').addEventListener('click', closeSettings);
+      document.getElementById('settings-backdrop').addEventListener('click', closeSettings);
+
+      document.getElementById('setting-name').addEventListener('input', (e) => {
+        settings.name = e.target.value;
+        saveSettings();
+        updateClock();
+      });
+
+      document.querySelectorAll('.setting-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.theme) settings.theme = btn.dataset.theme;
+          if (btn.dataset.trans) settings.transparency = btn.dataset.trans;
+          if (btn.dataset.iconstyle) settings.iconStyle = btn.dataset.iconstyle;
+          if (btn.dataset.clock) settings.clockFormat = btn.dataset.clock;
+          saveSettings();
+          applySettings();
+        });
+      });
+
+      // =====================================================================
+      // COMMAND PALETTE (⌘K / Ctrl+K) + INSTANT ANSWERS
+      // =====================================================================
+      const paletteModal = document.getElementById('palette-modal');
+      const paletteInput = document.getElementById('palette-input');
+      const paletteResults = document.getElementById('palette-results');
+
+      function openPalette(prefill = '') {
+        lastFocusedElement = document.activeElement;
+        paletteModal.classList.remove('hidden');
+        paletteModal.classList.add('flex');
+        paletteInput.value = prefill;
+        paletteSelectedIndex = 0;
+        renderPalette();
+        setTimeout(() => paletteInput.focus(), 20);
+      }
+
+      function closePalette() {
+        paletteModal.classList.add('hidden');
+        paletteModal.classList.remove('flex');
+        lastFocusedElement?.focus?.();
+      }
+
+      document.getElementById('btn-open-palette').addEventListener('click', () => openPalette(''));
+      document.getElementById('palette-backdrop').addEventListener('click', closePalette);
+
+      // Instant Math, Unit, and Timezone evaluator
+      function evaluateInstantAnswer(q) {
+        const query = q.trim();
+        if (!query) return null;
+
+        // 1. Safe Math Evaluation (e.g. 12*(3+4))
+        if (/^[0-9+\-*/().\s%^]+$/.test(query) && /[+\-*/%^]/.test(query)) {
+          try {
+            const sanitized = query.replace(/\^/g, '**');
+            const val = Function('"use strict"; return (' + sanitized + ')')();
+            if (typeof val === 'number' && Number.isFinite(val)) {
+              const formatted = Number.isInteger(val) ? String(val) : val.toFixed(4).replace(/\.?0+$/, '');
+              return { label: formatted, sub: `= ${query}`, copyText: formatted };
+            }
+          } catch {}
+        }
+
+        // 2. Unit conversions (e.g. 5 km in mi, 72f, 20c)
+        const tempMatch = query.match(/^(-?\d+(?:\.\d+)?)\s*°?\s*([cf])$/i);
+        if (tempMatch) {
+          const v = parseFloat(tempMatch[1]);
+          const u = tempMatch[2].toLowerCase();
+          if (u === 'f') {
+            const c = ((v - 32) * 5) / 9;
+            return { label: `${c.toFixed(1)} °C`, sub: `${v} °F to Celsius`, copyText: `${c.toFixed(1)} °C` };
+          } else {
+            const f = (v * 9) / 5 + 32;
+            return { label: `${f.toFixed(1)} °F`, sub: `${v} °C to Fahrenheit`, copyText: `${f.toFixed(1)} °F` };
+          }
+        }
+
+        const unitMatch = query.match(/^(\d+(?:\.\d+)?)\s*(km|mi|m|ft|kg|lb|lbs)\s+(?:in|to)\s+(km|mi|m|ft|kg|lb|lbs)$/i);
+        if (unitMatch) {
+          const v = parseFloat(unitMatch[1]);
+          const from = unitMatch[2].toLowerCase().replace('lbs', 'lb');
+          const to = unitMatch[3].toLowerCase().replace('lbs', 'lb');
+          const factors = {
+            'km_mi': 0.621371, 'mi_km': 1.60934,
+            'm_ft': 3.28084, 'ft_m': 0.3048,
+            'kg_lb': 2.20462, 'lb_kg': 0.453592,
+          };
+          const f = factors[`${from}_${to}`];
+          if (f) {
+            const out = (v * f).toFixed(2);
+            return { label: `${out} ${to}`, sub: `${v} ${from} → ${to}`, copyText: `${out} ${to}` };
+          }
+        }
+
+        // 3. Timezone conversion (e.g. 3pm ist in london)
+        const tzMatch = query.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s+(ist|utc|gmt|est|pst)\s+in\s+(london|nyc|ny|sf|tokyo|ist|utc)$/i);
+        if (tzMatch) {
+          let h = parseInt(tzMatch[1], 10);
+          const m = parseInt(tzMatch[2] || '0', 10);
+          const ap = (tzMatch[3] || '').toLowerCase();
+          if (ap === 'pm' && h < 12) h += 12;
+          if (ap === 'am' && h === 12) h = 0;
+
+          const offsets = { ist: 5.5, utc: 0, gmt: 0, est: -5, pst: -8, london: 0, nyc: -5, ny: -5, sf: -8, tokyo: 9 };
+          const srcOff = offsets[tzMatch[4].toLowerCase()];
+          const dstName = tzMatch[5].toLowerCase();
+          const dstOff = offsets[dstName];
+
+          const utcMinutes = h * 60 + m - srcOff * 60;
+          let dstMinutes = (utcMinutes + dstOff * 60) % 1440;
+          if (dstMinutes < 0) dstMinutes += 1440;
+
+          const dh = Math.floor(dstMinutes / 60);
+          const dm = String(dstMinutes % 60).padStart(2, '0');
+          const dAp = dh >= 12 ? 'PM' : 'AM';
+          const dh12 = dh % 12 || 12;
+          return {
+            label: `${dh12}:${dm} ${dAp}`,
+            sub: `${query.toUpperCase()}`,
+            copyText: `${dh12}:${dm} ${dAp}`,
+          };
+        }
+
+        return null;
+      }
+
+      const BUILTIN_COMMANDS = [
+        { id: 'cmd_add', icon: '➕', title: '!add — Add new site', sub: 'Open the Add Site dialog', action: () => { closePalette(); openSiteModal(null); } },
+        { id: 'cmd_wall', icon: '🖼️', title: '!wall — Upload wallpaper', sub: 'Store an image forever in IndexedDB', action: () => { closePalette(); document.getElementById('wallpaper-upload-input').click(); } },
+        { id: 'cmd_settings', icon: '⚙️', title: '!settings — Configure Holm', sub: 'Themes, glass, clock format', action: () => { closePalette(); openSettings(); } },
+        { id: 'cmd_theme_light', icon: '☀️', title: '!theme light', sub: 'Switch to Light theme', action: () => { settings.theme = 'light'; saveSettings(); applySettings(); closePalette(); showToast('Light theme enabled'); } },
+        { id: 'cmd_theme_dark', icon: '🌙', title: '!theme dark', sub: 'Switch to Dark theme', action: () => { settings.theme = 'dark'; saveSettings(); applySettings(); closePalette(); showToast('Dark theme enabled'); } },
+        { id: 'cmd_theme_dyn', icon: '✨', title: '!theme dynamic', sub: 'Switch to Dynamic theme', action: () => { settings.theme = 'dynamic'; saveSettings(); applySettings(); closePalette(); showToast('Dynamic theme enabled'); } },
+        { id: 'cmd_clock_toggle', icon: '🕒', title: '!clock — Toggle 12h / 24h', sub: 'Switch liquid glass clock format', action: () => { settings.clockFormat = settings.clockFormat === '12h' ? '24h' : '12h'; saveSettings(); applySettings(); closePalette(); showToast(`Clock set to ${settings.clockFormat}`); } },
+      ];
+
+      function renderPalette() {
+        const q = paletteInput.value.trim();
+        const ql = q.toLowerCase();
+        currentPaletteItems = [];
+
+        // Instant Answer
+        const answer = evaluateInstantAnswer(q);
+        if (answer) {
+          currentPaletteItems.push({
+            icon: '⚡',
+            title: answer.label,
+            sub: `${answer.sub} (Enter to copy)`,
+            isAnswer: true,
+            action: () => {
+              const ta = document.createElement('textarea');
+              ta.value = answer.copyText;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              ta.remove();
+              showToast(`Copied: ${answer.copyText}`);
+              closePalette();
+            },
+          });
+        }
+
+        // Apps (ranked by frecency/clicks)
+        const matchingApps = [...apps]
+          .sort((a, b) => (b.clicks || 0) - (a.clicks || 0))
+          .filter((a) => !ql || ql.startsWith('!') ? (ql.startsWith('!') ? false : true) : (a.name.toLowerCase().includes(ql) || a.url.toLowerCase().includes(ql) || (a.group || '').toLowerCase().includes(ql)));
+
+        matchingApps.forEach((app) => {
+          currentPaletteItems.push({
+            icon: app.icon || app.name.slice(0, 2).toUpperCase(),
+            title: app.name,
+            sub: getDomain(app.url),
+            action: () => { closePalette(); launchApp(app); },
+          });
+        });
+
+        // Built-in commands
+        const matchingCmds = BUILTIN_COMMANDS.filter((c) => !ql || c.title.toLowerCase().includes(ql) || c.sub.toLowerCase().includes(ql));
+        matchingCmds.forEach((c) => {
+          currentPaletteItems.push({
+            icon: c.icon,
+            title: c.title,
+            sub: c.sub,
+            action: c.action,
+          });
+        });
+
+        // Fallback Google search
+        if (q && !q.startsWith('!')) {
+          currentPaletteItems.push({
+            icon: '🌐',
+            title: `Search Google for "${q}"`,
+            sub: 'Fallback web search',
+            action: () => {
+              closePalette();
+              window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+            },
+          });
+        }
+
+        if (paletteSelectedIndex >= currentPaletteItems.length) paletteSelectedIndex = 0;
+
+        paletteResults.innerHTML = '';
+        currentPaletteItems.forEach((item, idx) => {
+          const row = document.createElement('div');
+          const active = idx === paletteSelectedIndex;
+          row.className = `flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition ${active ? 'bg-white/15' : 'hover:bg-white/10'}`;
+          row.innerHTML = `
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm bg-white/10 shrink-0">${escapeHTML(item.icon)}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-medium truncate ${item.isAnswer ? 'text-blue-300 font-mono' : ''}" style="${item.isAnswer ? '' : 'color: var(--text-primary);'}">${escapeHTML(item.title)}</div>
+              <div class="text-[11px] truncate" style="color: var(--text-muted);">${escapeHTML(item.sub)}</div>
+            </div>
+          `;
+          row.addEventListener('mouseenter', () => {
+            paletteSelectedIndex = idx;
+            updatePaletteSelection();
+          });
+          row.addEventListener('click', () => item.action());
+          paletteResults.appendChild(row);
+        });
+      }
+
+      function updatePaletteSelection() {
+        Array.from(paletteResults.children).forEach((el, idx) => {
+          const isActive = idx === paletteSelectedIndex;
+          el.classList.toggle('bg-white/15', isActive);
+          if (isActive) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
+      }
+
+      paletteInput.addEventListener('input', () => {
+        paletteSelectedIndex = 0;
+        renderPalette();
+      });
+
+      paletteInput.addEventListener('keydown', (e) => {
+        const len = Math.max(1, currentPaletteItems.length);
+        if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) {
+          e.preventDefault();
+          paletteSelectedIndex = (paletteSelectedIndex + 1) % len;
+          updatePaletteSelection();
+        } else if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) {
+          e.preventDefault();
+          paletteSelectedIndex = (paletteSelectedIndex - 1 + len) % len;
+          updatePaletteSelection();
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          paletteSelectedIndex = 0;
+          updatePaletteSelection();
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          paletteSelectedIndex = len - 1;
+          updatePaletteSelection();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const item = currentPaletteItems[paletteSelectedIndex];
+          if (item) item.action();
+        }
+      });
+
+      // Global keyboard shortcuts (⌘K / Ctrl+K, ⌘, Settings, ⌘N Add Site, Arrow grid nav, ESC, type-anywhere)
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (paletteModal.classList.contains('hidden')) openPalette('');
+          else closePalette();
+          return;
+        }
+        if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+          e.preventDefault();
+          closePalette();
+          closeSiteModal();
+          openSettings();
+          return;
+        }
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+          e.preventDefault();
+          closePalette();
+          closeSettings();
+          openSiteModal(null);
+          return;
+        }
+        if (e.key === 'Escape') {
+          closePalette();
+          closeSiteModal();
+          closeSettings();
+          return;
+        }
+
+        const activeTag = document.activeElement?.tagName;
+        const anyModalOpen = !paletteModal.classList.contains('hidden') || !siteModal.classList.contains('hidden') || !settingsModal.classList.contains('hidden');
+        if (anyModalOpen || activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+        // Arrow / Home / End navigation across App Tiles
+        const tiles = Array.from(document.querySelectorAll('.app-tile'));
+        if (tiles.length > 0 && ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+          e.preventDefault();
+          const currentIdx = tiles.indexOf(document.activeElement);
+          let nextIdx = currentIdx;
+          const cols =
+            window.innerWidth >= 1536 ? 6 :
+            window.innerWidth >= 1280 ? 5 :
+            window.innerWidth >= 1024 ? 4 :
+            window.innerWidth >= 768 ? 3 :
+            window.innerWidth >= 640 ? 2 : 1;
+
+          if (currentIdx === -1) {
+            nextIdx = e.key === 'End' ? tiles.length - 1 : 0;
+          } else if (e.key === 'ArrowRight') {
+            nextIdx = (currentIdx + 1) % tiles.length;
+          } else if (e.key === 'ArrowLeft') {
+            nextIdx = (currentIdx - 1 + tiles.length) % tiles.length;
+          } else if (e.key === 'ArrowDown') {
+            nextIdx = Math.min(tiles.length - 1, currentIdx + cols);
+          } else if (e.key === 'ArrowUp') {
+            nextIdx = Math.max(0, currentIdx - cols);
+          } else if (e.key === 'Home') {
+            nextIdx = 0;
+          } else if (e.key === 'End') {
+            nextIdx = tiles.length - 1;
+          }
+          tiles[nextIdx]?.focus();
+          return;
+        }
+
+        // Quick shortcuts help toast
+        if (e.key === '?') {
+          e.preventDefault();
+          showToast('⌘K Palette · Arrows Navigate · Enter Open · E Edit · ⌘, Settings');
+          return;
+        }
+
+        // Type anywhere to launch palette (ignore Space/E when an app tile is focused)
+        const isTileFocused = document.activeElement?.classList?.contains('app-tile');
+        if (isTileFocused && (e.key === ' ' || e.key.toLowerCase() === 'e')) return;
+
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) {
+          openPalette(e.key);
+        }
+      });
+
+      // =====================================================================
+      // INIT
+      // =====================================================================
+      applySettings();
+      renderApps();
+      loadSavedWallpaper();
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      // Fade out top controls & footer after 3 seconds; hovering reveals them again
+      setTimeout(() => {
+        document.getElementById('top-controls')?.classList.add('is-faded');
+        document.getElementById('footer-bar')?.classList.add('is-faded');
+      }, 3000);
+    })();
+  </script>
+</body>
+</html>
