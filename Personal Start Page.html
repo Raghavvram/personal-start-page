@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Personal start page with Mac-style liquid glass clock, IndexedDB wallpaper storage, and keyboard-first command palette." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0e14'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%2360a5fa'/%3E%3C/svg%3E" />
-  <title>Start Page</title>
+  <title>Personal Start Page</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Inter & JetBrains Mono Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -504,9 +506,25 @@
           <div class="flex items-center justify-between">
             <div>
               <p class="text-xs font-medium" style="color: var(--text-primary);">Local Wallpaper (IndexedDB)</p>
-              <p class="text-[11px]" style="color: var(--text-muted);">Stored locally in your browser forever — no server needed.</p>
+              <p class="text-[11px]" style="color: var(--text-muted);">Stored locally in your browser forever — synced to Supabase if connected.</p>
             </div>
             <label for="wallpaper-upload-input" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium cursor-pointer transition">Upload</label>
+          </div>
+        </div>
+
+        <!-- Cloud Sync (Supabase SQL) -->
+        <div class="pt-3 border-t border-white/10 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-medium" style="color: var(--text-primary);">Cloud Sync (Supabase)</p>
+              <p id="sync-status-label" class="text-[11px]" style="color: var(--text-muted);">Not connected — using local browser storage</p>
+            </div>
+          </div>
+          <input id="setting-sb-url" type="url" placeholder="https://your-project.supabase.co" class="w-full px-3 py-2 rounded-xl bg-black/20 border border-white/15 outline-none focus:border-blue-400 text-xs font-mono" style="color: var(--text-primary);" />
+          <input id="setting-sb-key" type="password" placeholder="Supabase anon public key" class="w-full px-3 py-2 rounded-xl bg-black/20 border border-white/15 outline-none focus:border-blue-400 text-xs font-mono" style="color: var(--text-primary);" />
+          <div class="flex items-center gap-2">
+            <button id="btn-sb-connect" type="button" class="px-3.5 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white text-xs font-semibold cursor-pointer transition">Connect &amp; Sync</button>
+            <button id="btn-sb-disconnect" type="button" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium cursor-pointer transition hidden">Disconnect</button>
           </div>
         </div>
       </div>
@@ -549,7 +567,174 @@
       const STORAGE_KEYS = {
         apps: 'holm_spa_apps_v1',
         settings: 'holm_spa_settings_v1',
+        supabase: 'holm_spa_supabase_v1',
       };
+
+      // Injected by GitHub Actions from GitHub Secrets at deploy time
+      const ENV_SUPABASE_URL = '__SUPABASE_URL__';
+      const ENV_SUPABASE_ANON_KEY = '__SUPABASE_ANON_KEY__';
+      const hasInjectedSecrets =
+        ENV_SUPABASE_URL.startsWith('http') &&
+        ENV_SUPABASE_ANON_KEY.trim().length > 10 &&
+        !ENV_SUPABASE_ANON_KEY.includes('__SUPABASE_ANON_KEY__');
+
+      // Supabase Client & Sync Helpers
+      let sbConfig = hasInjectedSecrets
+        ? { url: ENV_SUPABASE_URL, key: ENV_SUPABASE_ANON_KEY }
+        : loadJSON(STORAGE_KEYS.supabase, { url: '', key: '' });
+      let supabaseClient = null;
+      let remoteWallpaperUrl = '';
+
+      function initSupabaseClient() {
+        supabaseClient = null;
+        if (window.supabase && sbConfig.url && sbConfig.key) {
+          try {
+            supabaseClient = window.supabase.createClient(sbConfig.url.trim(), sbConfig.key.trim());
+          } catch (err) {
+            console.warn('Invalid Supabase config:', err);
+          }
+        }
+        updateSyncUI();
+      }
+
+      function updateSyncUI() {
+        const label = document.getElementById('sync-status-label');
+        const disconnectBtn = document.getElementById('btn-sb-disconnect');
+        const urlInput = document.getElementById('setting-sb-url');
+        const keyInput = document.getElementById('setting-sb-key');
+        if (urlInput && !urlInput.value && sbConfig.url) urlInput.value = sbConfig.url;
+        if (keyInput && !keyInput.value && sbConfig.key) keyInput.value = sbConfig.key;
+        if (!label) return;
+        if (supabaseClient) {
+          label.textContent = 'Connected — syncing across all devices';
+          label.style.color = '#60a5fa';
+          disconnectBtn?.classList.remove('hidden');
+        } else {
+          label.textContent = 'Not connected — using local browser storage';
+          label.style.color = 'var(--text-muted)';
+          disconnectBtn?.classList.add('hidden');
+        }
+      }
+
+      async function pullFromSupabase() {
+        if (!supabaseClient) return;
+        try {
+          // 1. Pull settings + wallpaper
+          const { data: sRow, error: sErr } = await supabaseClient
+            .from('holm_settings')
+            .select('*')
+            .eq('id', 1)
+            .maybeSingle();
+
+          if (sErr) {
+            console.error('Supabase settings pull error:', sErr);
+            showToast(`Sync error (settings): ${sErr.message}`);
+          } else if (sRow) {
+            settings.name = sRow.name ?? settings.name;
+            settings.theme = sRow.theme || settings.theme;
+            settings.transparency = sRow.transparency || settings.transparency;
+            settings.iconStyle = sRow.icon_style || settings.iconStyle;
+            settings.clockFormat = sRow.clock_format || settings.clockFormat;
+            remoteWallpaperUrl = sRow.wallpaper_url || '';
+            try {
+              localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+            } catch {}
+            applySettings();
+            await loadSavedWallpaper();
+          }
+
+          // 2. Pull apps
+          const { data: aRows, error: aErr } = await supabaseClient
+            .from('holm_apps')
+            .select('*')
+            .order('clicks', { ascending: false });
+
+          if (aErr) {
+            console.error('Supabase apps pull error:', aErr);
+            showToast(`Sync error (apps): ${aErr.message}`);
+            return;
+          }
+
+          if (Array.isArray(aRows) && aRows.length > 0) {
+            apps = aRows.map((r) => ({
+              id: r.id,
+              name: r.name,
+              url: r.url,
+              group: r.group || 'Apps',
+              icon: r.icon || '',
+              iconUrl: r.icon_url || '',
+              color: r.color || 'transparent',
+              clicks: r.clicks || 0,
+            }));
+            saveApps();
+            renderApps();
+          } else {
+            // Seed current local apps to the new database
+            await Promise.all(apps.map((a) => upsertAppToSupabase(a)));
+          }
+        } catch (err) {
+          console.error('Supabase pull error:', err);
+          showToast('Supabase sync failed — check console');
+        }
+      }
+
+      async function upsertAppToSupabase(app) {
+        if (!supabaseClient) return;
+        try {
+          const { error } = await supabaseClient.from('holm_apps').upsert({
+            id: app.id,
+            name: app.name,
+            url: app.url,
+            group: app.group || 'Apps',
+            icon: app.icon || '',
+            icon_url: app.iconUrl || '',
+            color: app.color || 'transparent',
+            clicks: app.clicks || 0,
+            updated_at: new Date().toISOString(),
+          });
+          if (error) {
+            console.error('Supabase upsert app error:', error);
+            showToast(`Save sync error: ${error.message}`);
+          }
+        } catch (err) {
+          console.error('Supabase upsert app error:', err);
+        }
+      }
+
+      async function deleteAppFromSupabase(id) {
+        if (!supabaseClient) return;
+        try {
+          const { error } = await supabaseClient.from('holm_apps').delete().eq('id', id);
+          if (error) {
+            console.error('Supabase delete app error:', error);
+            showToast(`Delete sync error: ${error.message}`);
+          }
+        } catch (err) {
+          console.error('Supabase delete app error:', err);
+        }
+      }
+
+      async function pushSettingsToSupabase() {
+        if (!supabaseClient) return;
+        try {
+          const { error } = await supabaseClient.from('holm_settings').upsert({
+            id: 1,
+            name: settings.name || '',
+            theme: settings.theme,
+            transparency: settings.transparency,
+            icon_style: settings.iconStyle,
+            clock_format: settings.clockFormat,
+            wallpaper_url: remoteWallpaperUrl || '',
+            updated_at: new Date().toISOString(),
+          });
+          if (error) {
+            console.error('Supabase push settings error:', error);
+            showToast(`Settings sync error: ${error.message}`);
+          }
+        } catch (err) {
+          console.error('Supabase push settings error:', err);
+        }
+      }
 
       // IndexedDB helper for permanent, large wallpaper storage
       const IDB = {
@@ -627,6 +812,7 @@
         } catch (err) {
           console.warn('Could not persist settings to localStorage:', err);
         }
+        pushSettingsToSupabase();
       }
 
       // Toast notification helper
@@ -706,18 +892,27 @@
             (btn.dataset.trans && btn.dataset.trans === settings.transparency) ||
             (btn.dataset.iconstyle && btn.dataset.iconstyle === settings.iconStyle) ||
             (btn.dataset.clock && btn.dataset.clock === settings.clockFormat);
-          btn.classList.toggle('bg-white/20', isActive);
-          btn.classList.toggle('border-white/50', isActive);
+          btn.classList.toggle('bg-blue-500/30', Boolean(isActive));
+          btn.classList.toggle('border-blue-400', Boolean(isActive));
+          btn.classList.toggle('text-white', Boolean(isActive));
         });
 
         updateClock();
       }
 
-      // Load saved wallpaper from IndexedDB
+      // Load saved wallpaper (prefers synced Supabase URL if connected)
       async function loadSavedWallpaper() {
         const layer = document.getElementById('wallpaper-layer');
         const statusEl = document.getElementById('wallpaper-status');
         const resetBtn = document.getElementById('btn-reset-wallpaper');
+
+        if (remoteWallpaperUrl) {
+          layer.classList.remove('default-mesh');
+          layer.style.backgroundImage = `url("${remoteWallpaperUrl}")`;
+          if (statusEl) statusEl.textContent = 'Synced wallpaper (Supabase)';
+          if (resetBtn) resetBtn.classList.remove('hidden');
+          return;
+        }
 
         try {
           const blob = await IDB.load();
@@ -747,8 +942,17 @@
         if (!file) return;
         try {
           await IDB.save(file);
+          if (supabaseClient) {
+            const path = `wallpaper-${Date.now()}.${(file.name.split('.').pop() || 'png')}`;
+            const { error } = await supabaseClient.storage.from('wallpapers').upload(path, file, { upsert: true });
+            if (!error) {
+              const { data } = supabaseClient.storage.from('wallpapers').getPublicUrl(path);
+              remoteWallpaperUrl = data.publicUrl;
+              await pushSettingsToSupabase();
+            }
+          }
           await loadSavedWallpaper();
-          showToast('Wallpaper saved permanently in your browser');
+          showToast(supabaseClient ? 'Wallpaper saved & synced across devices' : 'Wallpaper saved permanently in your browser');
         } catch {
           showToast('Could not save wallpaper');
         }
@@ -757,6 +961,8 @@
 
       document.getElementById('btn-reset-wallpaper').addEventListener('click', async () => {
         await IDB.clear();
+        remoteWallpaperUrl = '';
+        await pushSettingsToSupabase();
         await loadSavedWallpaper();
         showToast('Wallpaper reset to default');
       });
@@ -862,6 +1068,7 @@
       function launchApp(app) {
         app.clicks = (app.clicks || 0) + 1;
         saveApps();
+        upsertAppToSupabase(app);
         window.open(app.url, '_blank', 'noopener,noreferrer');
       }
 
@@ -940,6 +1147,7 @@
         }
 
         saveApps();
+        upsertAppToSupabase(payload);
         renderApps();
         closeSiteModal();
       });
@@ -950,6 +1158,7 @@
         if (!target) return;
         apps = apps.filter((a) => a.id !== id);
         saveApps();
+        deleteAppFromSupabase(id);
         renderApps();
         closeSiteModal();
         showToast(`Deleted ${target.name}`);
@@ -981,6 +1190,32 @@
         settings.name = e.target.value;
         saveSettings();
         updateClock();
+      });
+
+      document.getElementById('btn-sb-connect').addEventListener('click', async () => {
+        const url = document.getElementById('setting-sb-url').value.trim();
+        const key = document.getElementById('setting-sb-key').value.trim();
+        if (!url || !key) {
+          showToast('Enter both Supabase URL and anon key');
+          return;
+        }
+        sbConfig = { url, key };
+        try {
+          localStorage.setItem(STORAGE_KEYS.supabase, JSON.stringify(sbConfig));
+        } catch {}
+        initSupabaseClient();
+        await pullFromSupabase();
+        showToast('Connected & synced with Supabase');
+      });
+
+      document.getElementById('btn-sb-disconnect').addEventListener('click', () => {
+        sbConfig = { url: '', key: '' };
+        try {
+          localStorage.removeItem(STORAGE_KEYS.supabase);
+        } catch {}
+        remoteWallpaperUrl = '';
+        initSupabaseClient();
+        showToast('Disconnected from Supabase');
       });
 
       document.querySelectorAll('.setting-pill').forEach((btn) => {
@@ -1319,9 +1554,11 @@
       // =====================================================================
       // INIT
       // =====================================================================
+      initSupabaseClient();
       applySettings();
       renderApps();
       loadSavedWallpaper();
+      pullFromSupabase();
       updateClock();
       setInterval(updateClock, 1000);
 
